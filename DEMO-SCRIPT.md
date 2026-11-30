@@ -4,7 +4,7 @@ About two minutes. Two ways to show it: the web page (easiest) or the terminal.
 
 ## The web page
 
-Open https://decision.isainative.dev. Before you press anything it shows a recorded live run, so the page is never empty. The bundled recording is from Microsoft-Decision-1; the upgraded live target is Microsoft-Decision-1.1. Read the model label beside each result rather than treating the old recording as a measurement of the new model.
+Open https://decision.isainative.dev. Before you press anything it shows a recorded live run of Microsoft-Decision-1.1, so the page is never empty.
 
 | Do | What appears | Say |
 | --- | --- | --- |

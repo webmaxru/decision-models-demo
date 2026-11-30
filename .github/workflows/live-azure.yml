@@ -2,7 +2,6 @@ name: live-azure
 # Runs the demo against a real Microsoft-Decision-1.1 deployment. Manual only.
 # Needs: repository secret AZURE_DECISION_KEY, repository variable AZURE_DECISION_ENDPOINT.
 # Optional: variable AZURE_DECISION_DEPLOYMENT (default Microsoft-Decision-1.1);
-#           update an existing variable if it still targets the legacy deployment.
 #           variable AZURE_LLM_DEPLOYMENT for `compare` (default dep-gpt-6-luna, same resource and key).
 on:
   workflow_dispatch:

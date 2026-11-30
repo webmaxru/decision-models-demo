@@ -80,17 +80,18 @@ One scenario at a time: `npm run azure:triage`, `azure:gate`, `azure:rank`, `azu
 
 Without a key, `demo:azure` prints a NOTE and falls back to mock mode, and `compare:azure` says what to set. Add `--strict` to fail instead.
 
-### Historical measurements: Microsoft-Decision-1
+### Measured: Microsoft-Decision-1.1 vs GPT-6 Luna
 
-These are the original `compare:azure` results from a GitHub runner on 2026-10-31, **not measurements of Microsoft-Decision-1.1**. The bundled `web/recorded.json` also remains the original Decision-1 recording. The page labels recorded and live results with the model that actually answered, including mixed summaries after only some scenarios have been rerun. Rerun the comparison on the new deployment to measure the upgrade.
+The run bundled with the web page (`web/recorded.json`, recorded from the live site on 2026-11-30 with `node scripts/record.mjs`). Each call is timed by the site's API in West Europe around the model request, so the times include the round trip to the Foundry resource.
 
-| Scenario | Microsoft-Decision-1: correct, median, tokens in/out | GPT-6 Luna: correct, median, tokens in/out |
+| Scenario | Microsoft-Decision-1.1: correct, median, tokens in/out | GPT-6 Luna: correct, median, tokens in/out |
 | --- | --- | --- |
-| triage (8) | 8/8, 322 ms, 1,933 / 24 | 8/8, 1,234 ms, 2,813 / 168 |
-| gate (7) | 7/7, 267 ms, 748 / 7 | 7/7, 1,059 ms, 1,427 / 77 |
-| route (6) | 6/6, 282 ms, 640 / 6 | 6/6, 1,296 ms, 1,166 / 68 |
+| triage (8) | 8/8, 136 ms, 1,948 / 24 | 8/8, 1,362 ms, 2,813 / 168 |
+| gate (7) | 7/7, 132 ms, 765 / 7 | 7/7, 1,031 ms, 1,427 / 77 |
+| rank (4) | right fix, 117 ms, 767 / 8 | right fix, 1,345 ms, 1,165 / 64 |
+| route (6) | 6/6, 121 ms, 625 / 6 | 6/6, 1,194 ms, 1,166 / 68 |
 
-Both get the labels right on this small set; the decision model answers about 4× faster, with about a tenth of the output tokens, and gives a probability for every option. GPT-6 Luna ran with `reasoning_effort: none` (its fastest setting), `temperature: 0`, JSON mode and at most 300 output tokens. Latency is from a GitHub-hosted runner to the Azure resource; your machine will differ, so run `npm run azure:check` there. The data set is small and was written for this demo: it shows the mechanics, it isn't a benchmark.
+Both get the labels right on this small set; the decision model answers about 8–12× faster (median per call), with about a tenth of the output tokens, and gives a probability for every option. GPT-6 Luna ran with `reasoning_effort: none` (its fastest setting), `temperature: 0`, JSON mode and at most 300 output tokens. Your machine will differ, so run `npm run azure:check` and `npm run compare:azure` there. The data set is small and was written for this demo: it shows the mechanics, it isn't a benchmark.
 
 ### 1. Find the key and deployment name
 
@@ -102,7 +103,7 @@ az cognitiveservices account keys list --name <resource-name> --resource-group <
 
 The deployment name defaults to `Microsoft-Decision-1.1` here. If you named your deployment differently, set `AZURE_DECISION_DEPLOYMENT`. A 404 `DeploymentNotFound` (or 422) means this name is wrong; `npm run azure:check` then tries to list the deployment names it can see.
 
-**Upgrading an existing installation:** changing the code's default does not upgrade an Azure model deployment. Create the Decision-1.1 deployment first, then update `AZURE_DECISION_DEPLOYMENT` in your existing `.env`, the GitHub Actions repository variable, and the Static Web App's production app settings. An explicit `dep-decision-1` setting still selects the legacy deployment. `infra/deploy.ps1` now defaults to `dep-decision-1-1`, but only reads model deployments; it never creates or upgrades them. Keep the legacy deployment until the new one works, and confirm `azure:check` reports `microsoft-decision-1.1` rather than only checking the deployment's name.
+**Changing the deployment of an existing installation:** the code's default does not create an Azure model deployment. Create the deployment first, then update `AZURE_DECISION_DEPLOYMENT` in your `.env`, the GitHub Actions repository variable, and the Static Web App's production app settings; an explicit setting always wins over the default. `infra/deploy.ps1` and `infra/deploy.sh` default to `dep-decision-1-1`, but only read model deployments; they never create or change them. Confirm `azure:check` reports `microsoft-decision-1.1` rather than only checking the deployment's name.
 
 ### 2. Set it locally (never commit it)
 
@@ -175,7 +176,7 @@ The four use cases as a race: press **Run live** and both models answer every it
 
 - **Only the fixed scenarios** can run: no free text reaches either model.
 - **Limits** (app settings): `DEMO_RATE_PER_MIN` live runs per minute per visitor (default 10) and `DEMO_DAILY_CALL_CAP` model calls per day (default 500), counted across **both** models. A run of the triage use case is 16 calls (8 items × 2 models). The LLM's output is capped at 300 tokens per call.
-- **No simulation:** before you run anything, and when the limits are reached, the page shows `web/recorded.json`, a real run recorded from the live site with `node scripts/record.mjs <site-url>`, labelled with its date and actual model. The bundled recording is from Microsoft-Decision-1, not Decision-1.1; replace it only with a real run after deployment.
+- **No simulation:** before you run anything, and when the limits are reached, the page shows `web/recorded.json`, a real run recorded from the live site with `node scripts/record.mjs <site-url>`, labelled with its date and actual model. The bundled recording is a Microsoft-Decision-1.1 run from 2026-11-30.
 - **Cost comparison:** the page prices every call from the tokens it really used, at the published pay-as-you-go prices of the Global (Global Standard) deployment type, and shows cost per call, per run, per 1,000 and per 1M decisions and the ratio (scoreboard, verdict, "What it costs" chart and table). All prices live in one file, `web/prices.js`, with their date and sources. Prices checked 30 Nov 2026, USD per 1M tokens:
 
   | Model (Global) | Input | Cached input | Output | EUR (input / output) |
@@ -183,7 +184,7 @@ The four use cases as a race: press **Run live** and both models answer every it
   | Microsoft-Decision-1.1 | $0.042 | n/a | not billed | €0.0377 / not billed |
   | GPT-6 Luna, short context | $0.10 | $0.01 | $0.50 | €0.0898 / €0.4489 |
 
-  Sources: [Azure Retail Prices API](https://prices.azure.com/api/retail/prices) (`productName eq 'Microsoft Decision Models'`, meter `Decision 1.1 Gl 1M Tokens`; `productName eq 'Azure OpenAI GPT6'`, meters `6-luna ShortCo … Std Gl`, checked in West Europe), [Foundry Models pricing](https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/), [Azure OpenAI pricing](https://azure.microsoft.com/en-us/pricing/details/azure-openai/). The legacy Decision-1 meter has the same input-only rate. From the original recorded run: Decision-1 costs $4.48–$10.15 per 1M decisions, GPT-6 Luna $25.10–$45.66, so that recording's decision model is 4.5–5.8× cheaper. These are not Decision-1.1 measurements. No taxes, discounts or free credits are included; to update, edit `web/prices.js` (the test checks it has a date and sources).
+  Sources: [Azure Retail Prices API](https://prices.azure.com/api/retail/prices) (`productName eq 'Microsoft Decision Models'`, meter `Decision 1.1 Gl 1M Tokens`; `productName eq 'Azure OpenAI GPT6'`, meters `6-luna ShortCo … Std Gl`, checked in West Europe), [Foundry Models pricing](https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/), [Azure OpenAI pricing](https://azure.microsoft.com/en-us/pricing/details/azure-openai/). From the bundled recorded run: Microsoft-Decision-1.1 costs $4.38–$10.23 per 1M decisions, GPT-6 Luna $25.10–$45.66, so the decision model is 4.5–5.7× cheaper. No taxes, discounts or free credits are included; to update, edit `web/prices.js` (the test checks it has a date and sources).
 - Locally: `npm run web`, then open http://localhost:4280 (uses your `AZURE_*` variables).
 - **Deploys on every push to `main`** that touches `web/`, `api/`, `src/` or `data/` (`.github/workflows/azure-static-web-apps.yml`: build, tests, deploy, then a smoke test of `/api/health`). It needs the `AZURE_STATIC_WEB_APPS_API_TOKEN` secret, which `infra/deploy.ps1` sets.
 
@@ -207,7 +208,7 @@ Set `DECISION_PROVIDER` in `.env` or your shell (or pass `--provider <name>` to 
 | --- | --- | --- | --- |
 | `mock` (default) | offline keyword stand-in | none | none |
 | `typesafe` | TypeSafe **Jev** | `TYPESAFE_API_KEY`, optional `TYPESAFE_MODEL` (default `jev-latest`) | `POST https://api.typesafe.ai/v1/systemone` |
-| `azure` (or `foundry`) | **Microsoft-Decision-1.1** in Microsoft Foundry | `AZURE_DECISION_ENDPOINT`, `AZURE_DECISION_KEY`, optional `AZURE_DECISION_DEPLOYMENT` (default `Microsoft-Decision-1.1`). The v1 names `AZURE_ENDPOINT` / `AZURE_API_KEY` / `AZURE_DEPLOYMENT` still work | `POST {endpoint}/providers/microsoft/v1/systemone` |
+| `azure` (or `foundry`) | **Microsoft-Decision-1.1** in Microsoft Foundry | `AZURE_DECISION_ENDPOINT`, `AZURE_DECISION_KEY`, optional `AZURE_DECISION_DEPLOYMENT` (default `Microsoft-Decision-1.1`). The short aliases `AZURE_ENDPOINT` / `AZURE_API_KEY` / `AZURE_DEPLOYMENT` also work | `POST {endpoint}/providers/microsoft/v1/systemone` |
 | `openai` | OpenAI Decisions API | `OPENAI_API_KEY`, optional `OPENAI_DECISIONS_MODEL` (default `gpt-6-luna`) | `POST https://api.openai.com/v1/decisions` |
 
 The regular LLM defaults to GPT-6 Luna on the same Azure resource (`AZURE_LLM_DEPLOYMENT`, default `dep-gpt-6-luna`, called at `{resource}/openai/v1/chat/completions` with the same key). Any other OpenAI-compatible `/chat/completions` endpoint works too (OpenAI, OpenRouter, Ollama, LM Studio): set `LLM_BASE_URL` (for example `https://openrouter.ai/api/v1`), `LLM_API_KEY` and `LLM_MODEL` (`LLM_AUTH=api-key` sends the key as an `api-key` header). If a model refuses a parameter (`temperature`, `reasoning_effort`), the adapter drops it and retries once.
@@ -216,7 +217,7 @@ Then run `npm run demo` or `npm run compare` again.
 
 ### One request shape, several vendors
 
-TypeSafe's `/v1/systemone` request (`state` plus named `questions` of type `choice`, `score` or `noul`) is also the shape Microsoft Foundry uses for Microsoft-Decision-1.1 and the legacy Microsoft-Decision-1. That is why `src/providers/systemone.js` serves both, with only the URL, deployment name and auth header changed. OpenAI's Decisions API uses different field names (`input`, `predicate`, `choices`, `levels`, answers as an array), and `src/providers/openai-decisions.js` maps them onto the same answers. Adding a vendor means writing one file.
+TypeSafe's `/v1/systemone` request (`state` plus named `questions` of type `choice`, `score` or `noul`) is also the shape Microsoft Foundry uses for Microsoft-Decision-1.1. That is why `src/providers/systemone.js` serves both vendors, with only the URL, deployment name and auth header changed. OpenAI's Decisions API uses different field names (`input`, `predicate`, `choices`, `levels`, answers as an array), and `src/providers/openai-decisions.js` maps them onto the same answers. Adding a vendor means writing one file.
 
 ## Honest notes
 
@@ -256,8 +257,7 @@ test/                           node:test unit tests (npm test)
 ## Sources
 
 - TypeSafe, "Introducing System One Models & Jev", 2026-09-15: https://typesafe.ai/blog/introducing-system-one-models-and-jev · Quick start: https://docs.typesafe.ai/introduction/quickstart
-- Microsoft, "Introducing Microsoft-Decision-1", 2026-10-09: https://commandline.microsoft.com/microsoft-decision-1-model-foundry/ · Docs: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision
-- Microsoft, "Designing Systems with Microsoft Decision 1.1 in Microsoft Foundry", 2026-11-18: https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/designing-systems-with-microsoft-decision-1-1-in-microsoft-foundry/4570228
+- Microsoft, "Designing Systems with Microsoft Decision 1.1 in Microsoft Foundry", 2026-11-18: https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/designing-systems-with-microsoft-decision-1-1-in-microsoft-foundry/4570228 · Docs: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision
 - OpenAI, Decisions API guide: https://developers.openai.com/api/docs/guides/decisions
 - Artificial Analysis, "Decision Index v1.0", 2026-10-13: https://artificialanalysis.ai/articles/artificial-analysis-decision-index
 - JevBench (independent leaderboard): https://github.com/fstandhartinger/jevbench

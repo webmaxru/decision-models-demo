@@ -348,7 +348,7 @@ function renderPrices() {
   const note = $("prices-note");
   note.replaceChildren(
     `Prices as of ${when}, ${p.currency}, ${p.deploymentType}, per 1M tokens. `,
-    el("b", null, `${p.models.decision.name}:`), ` ${usd(d.input)} input; output tokens are not billed. The legacy Microsoft-Decision-1 recording has the same rate. `,
+    el("b", null, `${p.models.decision.name}:`), ` ${usd(d.input)} input; output tokens are not billed. `,
     el("b", null, "GPT-6 Luna (short context):"), ` ${usd(l.input)} input, ${usd(l.cachedInput)} cached input, ${usd(l.output)} output. Cost = the tokens each call really used × these prices; no taxes or discounts. Sources: `,
   );
   p.sources.forEach((s, i) => {

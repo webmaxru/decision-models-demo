@@ -21,7 +21,7 @@ In the existing resource group **rg-middagskos** (created only if it doesn't exi
 
 The Foundry account **proj-middagskos-resource** and the deployment **dep-decision-1-1** are only read. The key is read by Azure itself during the deployment (`listKeys()` in `main.bicep`): it is never printed, typed, put on a command line or written to a file. The script only checks that you are allowed to read it.
 
-**Model upgrade prerequisite:** deploy **Microsoft-Decision-1.1**, model version **1**, in the [Foundry model catalog](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision#deploy-microsoft-decision-11) before running this script. Name it `dep-decision-1-1`, or pass `-Deployment <your-name>`. Use Global Standard to match the page's pricing. Neither Bicep nor the script creates or upgrades model deployments, and the legacy `dep-decision-1` is left untouched. Update your local `.env` and the GitHub Actions `AZURE_DECISION_DEPLOYMENT` variable separately; the script sets the web app's configuration only.
+**Model prerequisite:** deploy **Microsoft-Decision-1.1**, model version **1**, in the [Foundry model catalog](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision#deploy-microsoft-decision-11) before running this script. Name it `dep-decision-1-1`, or pass `-Deployment <your-name>`. Use Global Standard to match the page's pricing. Neither Bicep nor the script creates or changes model deployments. Update your local `.env` and the GitHub Actions `AZURE_DECISION_DEPLOYMENT` variable separately; the script sets the web app's configuration only.
 
 ### Custom domain
 

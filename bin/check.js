@@ -31,9 +31,6 @@ try {
     times.push(performance.now() - t0);
     if (i === 0) {
       console.log(`\nOK  model reported by the API: ${r.model ?? "(none)"}`);
-      if (r.model?.toLowerCase() === "microsoft-decision-1") {
-        console.log(`    NOTE: this deployment still serves the legacy Microsoft-Decision-1. Set AZURE_DECISION_DEPLOYMENT to a ${DEFAULT_DEPLOYMENT} deployment to upgrade.`);
-      }
       console.log(`    team = ${r.answers.team?.choice}  probabilities ${JSON.stringify(r.answers.team?.probabilities)}`);
       if (r.usage) console.log(`    usage ${JSON.stringify(r.usage)}`);
     }
