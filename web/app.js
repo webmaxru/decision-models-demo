@@ -37,6 +37,13 @@ const expectedLabel = (key, exp) => {
   return exp;
 };
 
+function modelFor(data, lane) {
+  const items = data?.lanes?.[lane]?.items ?? [];
+  const model = items.map((x) => x?.model || x?.io?.response?.model).find((x) => x && x !== "<deployment>");
+  if (!model) return lane === "decision" ? "Decision model (not reported)" : "Regular LLM (not reported)";
+  return model.replace(/^microsoft-decision-/i, "Microsoft-Decision-").replace(/^gpt-6-luna(?:-\d{4}-\d{2}-\d{2})?$/i, "GPT-6 Luna");
+}
+
 // Rank is judged as a whole: did the top-ranked fix match the expected one?
 function rankOutcome(items) {
   const done = items.filter((x) => x && !x.error);
@@ -142,6 +149,7 @@ function render(key, { running = false } = {}) {
   for (const lane of LANES) {
     const st = stats[lane];
     const pc = perCall(st);
+    $(`model-${lane}`).textContent = modelFor(data, lane);
     $(`cost-${lane}`).textContent = st.cost == null ? "–" : fmtUsd(st.cost);
     $(`costbar-${lane}`).style.width = st.cost == null ? "0%" : `${Math.max(1, (st.cost / costMax) * 100)}%`;
     $(`costsub-${lane}`).textContent = pc == null ? "" : `${fmtUsd(pc)} per call · ${fmtUsd(pc * 1e3)} per 1,000 · ${fmtUsd(pc * 1e6)} per 1M decisions`;
@@ -154,9 +162,9 @@ function render(key, { running = false } = {}) {
   }
   verdict(key, data, running);
   $("source").textContent = !data ? "No results yet. Press Run live." : data.src === "live"
-    ? `Your live run, ${new Date(data.at).toLocaleTimeString()}. Latency per item is the model round trip measured on the server; the clocks are wall time in your browser.`
-    : `Recorded live run from ${new Date(recorded.recordedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}. Press Run live to measure it yourself.`;
-  renderJson(key, data);
+    ? `Your live run with ${modelFor(data, "decision")}, ${new Date(data.at).toLocaleTimeString()}. Latency per item is the model round trip measured on the server; the clocks are wall time in your browser.`
+    : `Recorded live run with ${modelFor(data, "decision")} from ${new Date(recorded.recordedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}. Press Run live to measure the configured deployment.`;
+  renderJson(data);
   renderChart();
   renderCosts();
 }
@@ -242,13 +250,14 @@ function verdict(key, data, running) {
   $("side-decision").classList.toggle("win", x >= 1);
 }
 
-function renderJson(key, data) {
+function renderJson(data) {
   const pick = (lane) => (data?.lanes?.[lane]?.items ?? []).find((x) => x?.io)?.io;
-  const d = pick("decision") ?? recorded?.scenarios?.[key]?.lanes?.decision?.items?.find((x) => x?.io)?.io;
-  const l = pick("llm") ?? recorded?.scenarios?.[key]?.lanes?.llm?.items?.find((x) => x?.io)?.io;
-  $("json-d-req").textContent = d ? pretty(d.request) : "Run once to see it.";
+  const d = pick("decision");
+  const l = pick("llm");
+  const missing = data?.src === "live" ? "No response JSON received for this live run yet." : "Run once to see it.";
+  $("json-d-req").textContent = d ? pretty(d.request) : missing;
   $("json-d-res").textContent = d ? pretty(d.response) : "";
-  $("json-l-req").textContent = l ? pretty(l.request) : "Run once to see it.";
+  $("json-l-req").textContent = l ? pretty(l.request) : missing;
   $("json-l-res").textContent = l ? pretty(l.response) : "";
   $("json-note").textContent = `Real JSON from ${data?.src === "live" ? "your run" : "the recorded run"} (first item). Deployment names are replaced with <deployment>; the API key is never sent to the page.`;
 }
@@ -263,7 +272,9 @@ function renderChart() {
     if (!r.data) continue;
     anyLive ||= r.data.src === "live";
     const row = el("div", "crow");
-    row.append(el("div", "name", USE_CASES[r.key].tab));
+    const name = el("div", "name", USE_CASES[r.key].tab);
+    name.append(el("div", "meta", `${modelFor(r.data, "decision")} · ${r.data.src}`));
+    row.append(name);
     const bars = el("div", "bars");
     for (const [cls, st, label] of [["d", r.d, "Decision model"], ["l", r.l, "Regular LLM"]]) {
       const b = el("div", `b ${cls}`); const f = el("span", "fill");
@@ -293,7 +304,9 @@ function renderCosts() {
   for (const r of rows) {
     const pd = perCall(r.d), pl = perCall(r.l);
     const row = el("div", "crow");
-    row.append(el("div", "name", USE_CASES[r.key].tab));
+    const name = el("div", "name", USE_CASES[r.key].tab);
+    name.append(el("div", "meta", `${modelFor(r.data, "decision")} · ${r.data.src}`));
+    row.append(name);
     const bars = el("div", "bars");
     for (const [cls, pc, label] of [["d", pd, "Decision model"], ["l", pl, "Regular LLM"]]) {
       const b = el("div", `b ${cls}`); const f = el("span", "fill");
@@ -314,12 +327,12 @@ function renderCosts() {
   for (const r of rows) {
     const pd = perCall(r.d), pl = perCall(r.l);
     const g = el("tr", "grp"); const gth = el("th", null); gth.colSpan = 5; gth.scope = "rowgroup";
-    gth.append(el("span", null, USE_CASES[r.key].tab), el("span", "x", pd && pl ? `Decision-1 is ${fmtX(pl / pd)}× cheaper` : ""));
+    gth.append(el("span", null, USE_CASES[r.key].tab), el("span", "x", pd && pl ? `${modelFor(r.data, "decision")} is ${fmtX(pl / pd)}× cheaper` : ""));
     g.append(gth); body.append(g);
     for (const lane of LANES) {
       const st = r[lane === "decision" ? "d" : "l"], pc = perCall(st);
       const tr = el("tr", lane === "decision" ? "d" : "l");
-      const m = el("th", "m"); m.scope = "row"; m.append(el("span", `dot ${lane === "decision" ? "d" : "l"}`), lane === "decision" ? "Decision-1" : "GPT-6 Luna");
+      const m = el("th", "m"); m.scope = "row"; m.append(el("span", `dot ${lane === "decision" ? "d" : "l"}`), modelFor(r.data, lane));
       tr.append(m, el("td", "percall", fmtUsd(pc)), el("td", "perrun", st.cost == null ? "–" : `${fmtUsd(st.cost)} (${st.calls} calls)`), el("td", null, pc == null ? "–" : fmtUsd(pc * 1e3)), el("td", null, pc == null ? "–" : fmtUsd(pc * 1e6)));
       body.append(tr);
     }
@@ -335,7 +348,7 @@ function renderPrices() {
   const note = $("prices-note");
   note.replaceChildren(
     `Prices as of ${when}, ${p.currency}, ${p.deploymentType}, per 1M tokens. `,
-    el("b", null, "Decision-1:"), ` ${usd(d.input)} input; output tokens are not billed. `,
+    el("b", null, `${p.models.decision.name}:`), ` ${usd(d.input)} input; output tokens are not billed. The legacy Microsoft-Decision-1 recording has the same rate. `,
     el("b", null, "GPT-6 Luna (short context):"), ` ${usd(l.input)} input, ${usd(l.cachedInput)} cached input, ${usd(l.output)} output. Cost = the tokens each call really used × these prices; no taxes or discounts. Sources: `,
   );
   p.sources.forEach((s, i) => {

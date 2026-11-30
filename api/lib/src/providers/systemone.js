@@ -1,5 +1,5 @@
 // "System One" wire format: POST {base}/v1/systemone with { state, questions }.
-// TypeSafe introduced it for Jev; Microsoft Foundry serves Microsoft-Decision-1 on the
+// TypeSafe introduced it for Jev; Microsoft Foundry serves Microsoft-Decision-1.1 on the
 // same request shape at {resource}/providers/microsoft/v1/systemone.
 // Docs: https://docs.typesafe.ai/introduction/quickstart
 //       https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision
@@ -47,7 +47,7 @@ export function fromSystemOneResponse(json) {
 }
 
 // Hints for the errors you are most likely to hit. Taken from the
-// troubleshooting table in the Microsoft-Decision-1 docs (learn.microsoft.com, 2026-10-09).
+// troubleshooting table in the Microsoft Decision docs (learn.microsoft.com).
 const HINTS = {
   400: "the request shape was rejected: check state, questions, type and criteria",
   401: "the key is missing, wrong or expired: check AZURE_DECISION_KEY (Keys and Endpoint in the Azure portal)",
@@ -103,14 +103,14 @@ export function typesafe(env = process.env, fetchImpl) {
   });
 }
 
-// ---- Microsoft-Decision-1 in Microsoft Foundry -------------------------------------
+// ---- Microsoft-Decision-1.1 in Microsoft Foundry -----------------------------------
 // Env names (the older ones from v1 of this repo still work):
 //   AZURE_DECISION_ENDPOINT    (AZURE_ENDPOINT)    resource endpoint, with or without /providers/microsoft/v1/systemone
 //   AZURE_DECISION_KEY         (AZURE_API_KEY)     API key, sent as the "api-key" header
 //   AZURE_DECISION_TOKEN       (AZURE_ENTRA_TOKEN) or a Microsoft Entra ID access token, sent as "Authorization: Bearer"
-//   AZURE_DECISION_DEPLOYMENT  (AZURE_DEPLOYMENT)  deployment name; default Microsoft-Decision-1
+//   AZURE_DECISION_DEPLOYMENT  (AZURE_DEPLOYMENT)  deployment name; default Microsoft-Decision-1.1
 export const SYSTEMONE_PATH = "/providers/microsoft/v1/systemone";
-export const DEFAULT_DEPLOYMENT = "Microsoft-Decision-1";
+export const DEFAULT_DEPLOYMENT = "Microsoft-Decision-1.1";
 
 const first = (env, ...names) => {
   for (const n of names) if (env[n] && String(env[n]).trim()) return String(env[n]).trim();
@@ -152,10 +152,10 @@ export function foundry(env = process.env, fetchImpl) {
   const c = foundryConfig(env);
   if (!c.ready) {
     const missing = [!c.endpoint && "AZURE_DECISION_ENDPOINT", !(c.key || c.token) && "AZURE_DECISION_KEY"].filter(Boolean).join(" and ");
-    throw new Error(`Set ${missing} to use Microsoft-Decision-1 (see .env.example)`);
+    throw new Error(`Set ${missing} to use ${DEFAULT_DEPLOYMENT} (see .env.example)`);
   }
   return systemOneProvider({
-    name: "Microsoft-Decision-1 (Foundry)",
+    name: `Microsoft Decision (${c.deployment})`,
     url: c.url,
     headers: c.key ? { "api-key": c.key } : { Authorization: `Bearer ${c.token}` },
     model: c.deployment, // the deployment name, not the model name

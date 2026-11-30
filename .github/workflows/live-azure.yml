@@ -1,7 +1,8 @@
 name: live-azure
-# Runs the demo against the real Microsoft-Decision-1 deployment. Manual only.
+# Runs the demo against a real Microsoft-Decision-1.1 deployment. Manual only.
 # Needs: repository secret AZURE_DECISION_KEY, repository variable AZURE_DECISION_ENDPOINT.
-# Optional: variable AZURE_DECISION_DEPLOYMENT (default Microsoft-Decision-1);
+# Optional: variable AZURE_DECISION_DEPLOYMENT (default Microsoft-Decision-1.1);
+#           update an existing variable if it still targets the legacy deployment.
 #           variable AZURE_LLM_DEPLOYMENT for `compare` (default dep-gpt-6-luna, same resource and key).
 on:
   workflow_dispatch:
@@ -12,7 +13,7 @@ on:
         default: all
         options: [all, triage, gate, rank, route, compare]
       deployment:
-        description: "Deployment name (empty = variable AZURE_DECISION_DEPLOYMENT, else Microsoft-Decision-1)"
+        description: "Deployment name (empty = variable AZURE_DECISION_DEPLOYMENT, else Microsoft-Decision-1.1)"
         type: string
         required: false
 
@@ -57,7 +58,7 @@ jobs:
           fi
           exit $missing
 
-      - name: Preflight (one request)
+      - name: Preflight (three requests)
         shell: bash
         run: |
           set -o pipefail
