@@ -6,8 +6,9 @@ import { makeApi, runItem, catalog, cleanIo } from "../api/core.mjs";
 import { createLimiter, clientIp } from "../api/throttle.mjs";
 import { mockDecisionProvider } from "../src/providers/mock.js";
 import { llmBaseline, llmConfig } from "../src/providers/llm-baseline.js";
+import { foundry } from "../src/providers/systemone.js";
 
-const LIVE_ENV = { AZURE_DECISION_ENDPOINT: "https://r.services.ai.azure.com/providers/microsoft/v1/systemone", AZURE_DECISION_KEY: "k", AZURE_DECISION_DEPLOYMENT: "dep-decision-1" };
+const LIVE_ENV = { AZURE_DECISION_ENDPOINT: "https://r.services.ai.azure.com/providers/microsoft/v1/systemone", AZURE_DECISION_KEY: "k", AZURE_DECISION_DEPLOYMENT: "dep-decision-1-1" };
 const mock = () => mockDecisionProvider({ MOCK_DECISION_MS: 0 });
 const providers = { decision: mock, llm: mock };
 const hdr = (ip = "1.2.3.4") => ({ "x-forwarded-for": `${ip}:5555` });
@@ -42,7 +43,31 @@ test("health never exposes the key and reports both models", () => {
   assert.equal(r.status, 200);
   assert.ok(!r.body.includes('"k"') && !r.body.includes("AZURE_DECISION_KEY"));
   const b = JSON.parse(r.body);
-  assert.equal(b.deployment, "dep-decision-1"); assert.equal(b.live, true); assert.equal(b.llm, true);
+  assert.equal(b.deployment, "dep-decision-1-1"); assert.equal(b.live, true); assert.equal(b.llm, true);
+});
+
+test("the API reports the actual response model, independently of the deployment name", async () => {
+  for (const model of ["microsoft-decision-1.1", "microsoft-decision-1"]) {
+    const env = { ...LIVE_ENV, AZURE_DECISION_DEPLOYMENT: "custom-decision-deployment" };
+    const p = foundry(env, async (url, init) => {
+      assert.equal(JSON.parse(init.body).model, env.AZURE_DECISION_DEPLOYMENT);
+      return new Response(JSON.stringify({
+        model,
+        answers: { handler: { type: "choice", choice: "small", probabilities: { small: 1, frontier: 0, human: 0 }, confidence: 1 } },
+        usage: { prompt_tokens: 100, completion_tokens: 0 },
+      }));
+    });
+    const api = makeApi(env, { providers: { decision: () => p, llm: mock } });
+    const run = JSON.parse((await start(api, "route")).body).run;
+    const res = await ask(api, { run, lane: "decision", item: 0 });
+    assert.equal(res.status, 200);
+    const result = JSON.parse(res.body).result;
+    assert.equal(result.model, model);
+    assert.equal(result.io.response.model, model);
+    assert.equal(result.io.request.model, "<deployment>");
+    assert.deepEqual(result.usage, { input: 100, output: 0 });
+    assert.ok(!res.body.includes(env.AZURE_DECISION_DEPLOYMENT));
+  }
 });
 
 test("a run covers only the fixed scenarios; each lane/item answers once", async () => {

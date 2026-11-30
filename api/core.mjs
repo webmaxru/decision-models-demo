@@ -44,7 +44,7 @@ export async function runItem(provider, key, index) {
   const t0 = performance.now();
   const r = await provider.decide(it.text, qs);
   const ms = Math.round(performance.now() - t0);
-  const out = { id: it.id, ms, parseError: !!r.parseError, answers: r.answers, usage: r.usage ?? { input: null, output: null } };
+  const out = { id: it.id, model: r.model, ms, parseError: !!r.parseError, answers: r.answers, usage: r.usage ?? { input: null, output: null } };
   if (key === "rank") {
     out.composite = r.parseError ? null : s.composite(r.answers);
     out.expected = it.expect;

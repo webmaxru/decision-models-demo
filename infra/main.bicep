@@ -35,8 +35,8 @@ param foundryAccountName string = 'proj-middagskos-resource'
 @description('Resource group of the Foundry account. Defaults to this resource group.')
 param foundryResourceGroup string = resourceGroup().name
 
-@description('Name of the model deployment on the Foundry account.')
-param decisionDeployment string = 'dep-decision-1'
+@description('Name of an existing Microsoft-Decision-1.1 deployment on the Foundry account. This template does not create or upgrade model deployments.')
+param decisionDeployment string = 'dep-decision-1-1'
 
 @description('Name of the regular LLM deployment (the comparison baseline) on the same Foundry account.')
 param llmDeployment string = 'dep-gpt-6-luna'

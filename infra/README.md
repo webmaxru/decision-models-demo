@@ -1,6 +1,6 @@
 # Infrastructure: one command to put the web demo on Azure
 
-`infra/` deploys the web demo (`web/` + the managed Functions API in `api/`) to Azure at the lowest possible cost and wires it to your existing Microsoft-Decision-1 deployment.
+`infra/` deploys the web demo (`web/` + the managed Functions API in `api/`) to Azure at the lowest possible cost and wires it to your existing Microsoft-Decision-1.1 deployment.
 
 | File | What it is |
 | --- | --- |
@@ -15,11 +15,13 @@
 In the existing resource group **rg-middagskos** (created only if it doesn't exist):
 
 - **Static Web App `swa-decision-demo`, Free plan, West Europe.** Hosts the page and runs the API as managed Azure Functions, so there is no separate Function App and no hosting bill. Static Web Apps is only offered in westeurope, eastus2, centralus, westus2 and eastasia, so Norway East isn't an option; West Europe is the closest.
-- **App settings on it:** `AZURE_DECISION_ENDPOINT` (`https://proj-middagskos-resource.services.ai.azure.com/providers/microsoft/v1/systemone`), `AZURE_DECISION_DEPLOYMENT` (`dep-decision-1`), `AZURE_DECISION_KEY`, `AZURE_LLM_DEPLOYMENT` (`dep-gpt-6-luna`, the regular LLM the page compares against, same resource and key), plus the throttling limits `DEMO_RATE_PER_MIN` (10) and `DEMO_DAILY_CALL_CAP` (500, across both models). These are exactly the names the API reads.
+- **App settings on it:** `AZURE_DECISION_ENDPOINT` (`https://proj-middagskos-resource.services.ai.azure.com/providers/microsoft/v1/systemone`), `AZURE_DECISION_DEPLOYMENT` (`dep-decision-1-1`), `AZURE_DECISION_KEY`, `AZURE_LLM_DEPLOYMENT` (`dep-gpt-6-luna`, the regular LLM the page compares against, same resource and key), plus the throttling limits `DEMO_RATE_PER_MIN` (10) and `DEMO_DAILY_CALL_CAP` (500, across both models). These are exactly the names the API reads.
 - **Budget `budget-decision-demo`** (only with `-BudgetEmail`): 5 per month in your billing currency, email at 80 % of actual spend and at 100 % of forecast spend. A budget alerts; it doesn't stop anything.
 - **GitHub secret `AZURE_STATIC_WEB_APPS_API_TOKEN`** on this repo (the Static Web App's deployment token), then a run of the `azure-static-web-apps` workflow, which deploys `web/` and `api/`.
 
-The Foundry account **proj-middagskos-resource** and the deployment **dep-decision-1** are only read. The key is read by Azure itself during the deployment (`listKeys()` in `main.bicep`): it is never printed, typed, put on a command line or written to a file. The script only checks that you are allowed to read it.
+The Foundry account **proj-middagskos-resource** and the deployment **dep-decision-1-1** are only read. The key is read by Azure itself during the deployment (`listKeys()` in `main.bicep`): it is never printed, typed, put on a command line or written to a file. The script only checks that you are allowed to read it.
+
+**Model upgrade prerequisite:** deploy **Microsoft-Decision-1.1**, model version **1**, in the [Foundry model catalog](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision#deploy-microsoft-decision-11) before running this script. Name it `dep-decision-1-1`, or pass `-Deployment <your-name>`. Use Global Standard to match the page's pricing. Neither Bicep nor the script creates or upgrades model deployments, and the legacy `dep-decision-1` is left untouched. Update your local `.env` and the GitHub Actions `AZURE_DECISION_DEPLOYMENT` variable separately; the script sets the web app's configuration only.
 
 ### Custom domain
 
@@ -54,7 +56,7 @@ powershell -ExecutionPolicy Bypass -File .\infra\deploy.ps1 -BudgetEmail you@exa
 
 **bash (macOS/Linux):** `./infra/deploy.sh --budget-email you@example.com`
 
-It shows the subscription and asks before changing anything (`-Yes` skips the question). Steps: check tools and login, resource group, Foundry account + key access + deployment, Static Web App + app settings, budget, GitHub secret, deploy workflow (watched until it finishes), then a call to `https://<your-app>.azurestaticapps.net/api/health`. `"live": true` means the API reaches your model. The URL is printed at the end.
+It shows the subscription and asks before changing anything (`-Yes` skips the question). Steps: check tools and login, resource group, Foundry account + key access + deployment, Static Web App + app settings, budget, GitHub secret, deploy workflow (watched until it finishes), then a call to `https://<your-app>.azurestaticapps.net/api/health`. `"live": true` means both models have configuration, not that inference was tested. Use `npm run azure:check` with the same deployment to confirm the API reports `microsoft-decision-1.1`. The site URL is printed at the end.
 
 Useful options: `-Subscription <id>` (switch subscription first), `-SwaName`, `-Location`, `-FoundryAccount`, `-FoundryResourceGroup`, `-Deployment`, `-BudgetAmount`, `-RatePerMinute`, `-DailyCallCap`, `-SkipGitHub`, `-NoWait`. Run `Get-Help ./infra/deploy.ps1 -Full` for all of them.
 
@@ -63,7 +65,7 @@ Re-running is safe: existing resources are updated in place, the budget keeps it
 ## Cost
 
 - **Static Web App, Free plan: 0.** Managed Functions API included, 100 GB bandwidth a month included, no overage billing on Free ([plans](https://learn.microsoft.com/azure/static-web-apps/plans), [quotas](https://learn.microsoft.com/azure/static-web-apps/quotas)).
-- **Model calls** are billed on your Foundry deployment. Microsoft's launch post lists Microsoft-Decision-1 at **$0.042 per million input tokens, output tokens free** ([launch post](https://commandline.microsoft.com/microsoft-decision-1-model-foundry/), read 2026-10-31; check the model's page in the Foundry catalog for your region's current price). The API stops live calls at 10 runs per minute per IP and 500 model calls per day. As an estimate, if a call is around 2,000 input tokens, the full daily cap is 1 million tokens, about $0.04 a day.
+- **Model calls** are billed on your Foundry deployments. Microsoft-Decision-1.1 Global costs **$0.042 per million input tokens, output tokens free** ([Azure Retail Prices API](https://prices.azure.com/api/retail/prices), meter `Decision 1.1 Gl 1M Tokens`, checked 2026-11-30). Data Zone pricing differs. The API stops live calls at 10 runs per minute per IP and 500 model calls per day across both models. GPT-6 Luna also bills input and output tokens; see `web/prices.js` for both rates.
 - The budget is your safety net: you get an email at 80 % and when the forecast passes 100 %.
 
 ## Tear down

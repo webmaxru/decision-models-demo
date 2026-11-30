@@ -48,7 +48,7 @@
 
     <div class="board" aria-label="Scoreboard">
       <div class="side d" id="side-decision">
-        <p class="who"><span class="dot"></span>Decision model <span class="model">Microsoft-Decision-1</span></p>
+        <p class="who"><span class="dot"></span>Decision model <span class="model" id="model-decision">Microsoft-Decision-1.1 (live target)</span></p>
         <p class="clock"><span id="clock-decision">0.00</span><small> s</small></p>
         <div class="race" aria-hidden="true"><span class="fill" id="race-decision"></span></div>
         <dl>
@@ -61,7 +61,7 @@
         <p class="costsub" id="costsub-decision"></p>
       </div>
       <div class="side l" id="side-llm">
-        <p class="who"><span class="dot"></span>Regular LLM <span class="model">GPT-6 Luna</span></p>
+        <p class="who"><span class="dot"></span>Regular LLM <span class="model" id="model-llm">GPT-6 Luna</span></p>
         <p class="clock"><span id="clock-llm">0.00</span><small> s</small></p>
         <div class="race" aria-hidden="true"><span class="fill" id="race-llm"></span></div>
         <dl>
@@ -123,6 +123,7 @@
       <li>Your code decides what happens: thresholds, policies, escalation when confidence is low. The model never runs free.</li>
     </ol>
     <p class="fine">Both models run on Microsoft Foundry. Latency is the model round trip measured on the server; the big clocks are wall time in your browser. The LLM gets a clear JSON answer format, runs with reasoning effort none (its fastest setting) and at most 300 output tokens per call. Limits: <span id="limits">10 live runs per minute per visitor, 500 model calls per day</span>.</p>
+    <p class="fine">Live target: <strong>Microsoft-Decision-1.1</strong>. Each result shows the model that actually answered; older recordings are not relabeled.</p>
   </section>
 </main>
 

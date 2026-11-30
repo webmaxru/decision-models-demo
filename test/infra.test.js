@@ -11,7 +11,7 @@ const fakeKey = "test-only-key-not-a-credential";
 const fakeToken = "test-only-token-not-a-credential";
 const currentRun = { databaseId: 3, createdAt: "2026-10-31T17:19:16-05:00", event: "workflow_dispatch" };
 
-function runDeployment(shell, { keyError = "", workflowRuns, noWait = false } = {}) {
+function runDeployment(shell, { keyError = "", workflowRuns, noWait = false, deployment } = {}) {
   const workflow = workflowRuns !== undefined;
   // realpath: GitHub's Windows runners use a short 8.3 TEMP path (RUNNER~1) while
   // PowerShell reports the long one, so the mocked-CLI check would never match.
@@ -33,8 +33,12 @@ else if (starts("cognitiveservices", "account", "keys", "list")) {
   const format = args[args.indexOf("--output") + 1];
   if (format !== "none") console.log(JSON.stringify({ key1: ${JSON.stringify(fakeKey)}, key2: ${JSON.stringify(fakeKey)} }));
 }
-else if (starts("cognitiveservices", "account", "deployment", "show")) console.log("Microsoft-Decision-1");
+else if (starts("cognitiveservices", "account", "deployment", "show")) {
+  if (args[args.indexOf("--deployment-name") + 1] !== process.env.TEST_DECISION_DEPLOYMENT) fail("Wrong decision deployment selected");
+  console.log("Microsoft-Decision-1.1");
+}
 else if (starts("deployment", "group", "create")) {
+  if (args[args.indexOf("--template-file") + 1].endsWith("main.bicep") && !args.includes("decisionDeployment=" + process.env.TEST_DECISION_DEPLOYMENT)) fail("Wrong decision deployment passed to Bicep");
   if (!process.env.TEST_WORKFLOW_RUNS) fail("STOP_AFTER_PREFLIGHT");
   if (args[args.indexOf("--template-file") + 1].endsWith("main.bicep")) {
     console.log(JSON.stringify({ defaultHostname: { value: "fixture.azurestaticapps.net" } }));
@@ -79,10 +83,10 @@ function Get-Date {
 }
 function Start-Sleep { param([int]$Seconds) }
 function Invoke-RestMethod {
-  return [pscustomobject]@{ live = $true; deployment = 'dep-decision-1'; limits = @{ perIpPerMinute = 10; dailyCallCap = 500 } }
+  return [pscustomobject]@{ live = $true; deployment = $env:TEST_DECISION_DEPLOYMENT; limits = @{ perIpPerMinute = 10; dailyCallCap = 500 } }
 }
 ` : ""}
-& '${deploy.replaceAll("'", "''")}' -Yes ${workflow ? `-BudgetEmail alerts@example.com ${noWait ? "-NoWait" : ""}` : "-SkipGitHub"}
+& '${deploy.replaceAll("'", "''")}' -Yes ${workflow ? `-BudgetEmail alerts@example.com ${noWait ? "-NoWait" : ""}` : "-SkipGitHub"} ${deployment ? `-Deployment '${deployment.replaceAll("'", "''")}'` : ""}
 exit $LASTEXITCODE
 `);
     const result = spawnSync(shell, [
@@ -96,6 +100,7 @@ exit $LASTEXITCODE
         ...process.env,
         PATH: dir + delimiter + process.env.PATH,
         TEST_KEY_ERROR: keyError,
+        TEST_DECISION_DEPLOYMENT: deployment || "dep-decision-1-1",
         TEST_WORKFLOW_RUNS: workflow ? JSON.stringify(workflowRuns) : "",
       },
     });
@@ -148,7 +153,12 @@ for (const shell of ["powershell.exe", "pwsh.exe"]) {
     const output = runDeployment(shell, { workflowRuns: [currentRun] });
     assert.match(output, /watching run 3/);
     assert.match(output, /deploy workflow succeeded/);
-    assert.match(output, /API live on deployment dep-decision-1/);
+    assert.match(output, /API live on deployment dep-decision-1-1/);
+  });
+
+  test(`${shell}: an explicit deployment name is preserved through the deployment`, { skip: process.platform !== "win32" }, () => {
+    const output = runDeployment(shell, { workflowRuns: [currentRun], deployment: "custom-decision" });
+    assert.match(output, /API live on deployment custom-decision/);
   });
 
   test(`${shell}: an empty workflow run list falls back to the Actions link`, { skip: process.platform !== "win32" }, () => {

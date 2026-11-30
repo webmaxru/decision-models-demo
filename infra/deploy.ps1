@@ -5,7 +5,7 @@
 .DESCRIPTION
   Creates (or updates) an Azure Static Web App on the FREE plan, with its managed Azure
   Functions API, in an existing resource group (default rg-middagskos), wires it to your
-  Microsoft-Decision-1 deployment on the existing Foundry account, adds an optional monthly
+  Microsoft-Decision-1.1 deployment on the existing Foundry account, adds an optional monthly
   budget alert, puts the deployment token into the GitHub repo secret, runs the deploy
   workflow and checks the live URL.
 
@@ -31,7 +31,7 @@ param(
   [string]$SwaName = 'swa-decision-demo',
   [string]$FoundryAccount = 'proj-middagskos-resource',
   [string]$FoundryResourceGroup = '',
-  [string]$Deployment = 'dep-decision-1',
+  [string]$Deployment = 'dep-decision-1-1',
   [string]$Endpoint = '',
   [string]$BudgetEmail = '',
   [int]$BudgetAmount = 5,
@@ -205,7 +205,7 @@ if ($dep.Code -ne 0) {
   $dl = Invoke-Native -Exe 'az' -Arguments @('cognitiveservices', 'account', 'deployment', 'list', '--name', $FoundryAccount, '--resource-group', $FoundryResourceGroup, '--query', '[].name', '-o', 'tsv', '--only-show-errors')
   $dnames = ($dl.Out -split "`n" | Where-Object { $_ }) -join ', '
   if (-not $dnames) { $dnames = '(none)' }
-  Exit-WithHint ("Model deployment '{0}' not found on {1}. Deployments there: {2}" -f $Deployment, $FoundryAccount, $dnames) 'Re-run with -Deployment <name>.'
+  Exit-WithHint ("Model deployment '{0}' not found on {1}. Deployments there: {2}" -f $Deployment, $FoundryAccount, $dnames) 'Deploy Microsoft-Decision-1.1 (model version 1) in Foundry first, then re-run with -Deployment <name>. This script does not create or upgrade model deployments.'
 }
 Write-Ok ("deployment {0} found (model {1})" -f $Deployment, $dep.Out)
 

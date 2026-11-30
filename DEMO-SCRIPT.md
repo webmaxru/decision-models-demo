@@ -4,13 +4,13 @@ About two minutes. Two ways to show it: the web page (easiest) or the terminal.
 
 ## The web page
 
-Open https://decision.isainative.dev. Before you press anything it shows a recorded live run, so the page is never empty.
+Open https://decision.isainative.dev. Before you press anything it shows a recorded live run, so the page is never empty. The bundled recording is from Microsoft-Decision-1; the upgraded live target is Microsoft-Decision-1.1. Read the model label beside each result rather than treating the old recording as a measurement of the new model.
 
 | Do | What appears | Say |
 | --- | --- | --- |
-| Tab **Triage issues**, press **Run live** | Two clocks start. Both models answer eight GitHub issues, item by item, side by side. The decision model's lane finishes first. | "Same eight issues, same questions, both models live. Left: a decision model. Right: a regular LLM writing JSON. Watch the clocks." |
+| Tab **Triage issues**, press **Run live** | Two clocks start. Both models answer eight GitHub issues, item by item, side by side. The model labels reflect the actual responses. | "Same eight issues, same questions, both models live. Left: a decision model. Right: a regular LLM writing JSON. Watch the clocks." |
 | Point at a row | Decision model: the action, a confidence bar, its latency bar. LLM: the action, "no probability", a longer latency bar. | "Both got it right. But only one tells me how sure it is, and that's what my code needs to decide when to escalate to a human." |
-| The line under the clocks | `Decision model: 4× faster per decision ... fewer output tokens, and a probability to act on.` | "Per decision that's a few hundred milliseconds against more than a second. An agent makes dozens of these per task." |
+| The line under the clocks | The measured latency and cost ratios for this run, not a fixed performance claim. | "These are the timings on this deployment. An agent makes dozens of decisions per task, so the difference adds up." |
 | Open **Example JSON** | The real request and response of both models for the first item. | "No prompt engineering on the left: typed questions in, a probability for every option out." |
 | Scroll to **All four use cases** | Median latency per call and correct answers for triage, gate, rank and route. | "Same picture on every use case." |
 
@@ -24,13 +24,13 @@ Set the key **before** you share your screen (a `.env` file, or the PowerShell l
 cd decision-models-demo
 git pull
 $env:AZURE_DECISION_ENDPOINT = "https://proj-middagskos-resource.services.ai.azure.com/providers/microsoft/v1/systemone"
-$env:AZURE_DECISION_DEPLOYMENT = "dep-decision-1"
+$env:AZURE_DECISION_DEPLOYMENT = "dep-decision-1-1"
 $env:AZURE_LLM_DEPLOYMENT = "dep-gpt-6-luna"
 $env:AZURE_DECISION_KEY = "<paste-key>"
 npm run azure:check
 ```
 
-`azure:check` sends one small request three times and prints measured latency. 401: key wrong. 404 `DeploymentNotFound` or 422: deployment name wrong (the check lists the names it can see). Other 404: endpoint wrong.
+Deploy Microsoft-Decision-1.1 (model version 1) as `dep-decision-1-1` first, or use your own deployment name. `azure:check` sends one small request three times and prints measured latency; confirm the reported model is `microsoft-decision-1.1`. 401: key wrong. 404 `DeploymentNotFound` or 422: deployment name wrong (the check lists the names it can see). Other 404: endpoint wrong.
 
 | Type | What appears | Say |
 | --- | --- | --- |
