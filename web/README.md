@@ -12,7 +12,7 @@ api/   managed Functions API (Node 22, v4 model): POST /api/run, POST /api/decid
 - Only the four fixed scenarios run. No free text reaches either model, so the API can't be used as a free model proxy. Bodies over 512 bytes are rejected.
 - Throttling: 10 live runs per minute per IP (`DEMO_RATE_PER_MIN`) and 500 model calls per day across both models (`DEMO_DAILY_CALL_CAP`). A run reserves all its calls up front: triage 16 (8 items × 2 models), gate 14, rank 8, route 12. Over the limit `/api/run` returns 429 before any model is called, and the page keeps the recorded run. The LLM's output is capped at 300 tokens per call (`LLM_MAX_OUTPUT_TOKENS`).
 - Honest limit: these counters are in-memory per function instance. A restart resets them, and if Azure runs several instances each counts on its own. The hard ceiling is the model deployment's own rate limit plus the budget alert below.
-- No simulation: before a run, and when the models are throttled or not configured, the page shows `web/recorded.json`, a real run recorded from the live site (`node scripts/record.mjs <site-url>`, 50 model calls), labelled with its date and actual model. The bundled recording uses the legacy Microsoft-Decision-1. Live results retain the API's reported model, and mixed summaries distinguish live from recorded scenarios; upgrading to Decision-1.1 never relabels old measurements.
+- No simulation: before a run, and when the models are throttled or not configured, the page shows `web/recorded.json`, a real run recorded from the live site (`node scripts/record.mjs <site-url>`, 50 model calls), labelled with its date and actual model (Microsoft-Decision-1.1). Live results show the API's reported model, and mixed summaries distinguish live from recorded scenarios.
 
 Try it locally first (no Azure needed): `npm run web`, then open http://localhost:4280. It uses the same `AZURE_*` variables as the CLI demo; without them it shows the recorded run.
 
@@ -48,7 +48,7 @@ Do this in the Azure portal, signed in to the subscription that has the Foundry 
 5. **Deploy.** Every push to `main` that touches `web/`, `api/`, `src/` or `data/` builds, tests and deploys. To deploy by hand: GitHub **Actions > azure-static-web-apps > Run workflow**. The run summary shows the site URL and the `/api/health` answer; `"live": true` means the key is in place.
 6. **Budget alert.** Portal: **Cost Management > Budgets > + Add**. Scope: the resource group from step 1. Amount: e.g. 5 (your currency) per month. Alert conditions: 50 % and 100 % actual, to your email. Optional hard ceiling: lower the rate limit (tokens per minute) on the dep-decision-1-1 and dep-gpt-6-luna deployments in the Foundry portal.
 
-For an existing site, update its production `AZURE_DECISION_DEPLOYMENT` setting explicitly: deploying new JavaScript alone does not replace app settings. Update the GitHub Actions repository variable and any existing local `.env` separately. After a successful live run reports `microsoft-decision-1.1`, use the recording command above if you want to replace the bundled legacy results with new measurements.
+To point an existing site at another deployment, update its production `AZURE_DECISION_DEPLOYMENT` setting explicitly: deploying new JavaScript alone does not replace app settings. Update the GitHub Actions repository variable and any local `.env` separately. Rerun the recording command above to refresh the bundled measurements.
 
 ### The same with the Azure CLI (PowerShell)
 

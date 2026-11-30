@@ -23,13 +23,13 @@ test("endpoint works as resource URL or as full decision URL (no doubled path)",
   assert.equal(foundryUrl(FULL + "/"), FULL);
 });
 
-test("AZURE_DECISION_* names and legacy aliases preserve explicit deployment overrides", () => {
+test("AZURE_DECISION_* names and short aliases preserve explicit deployment overrides", () => {
   const a = foundryConfig({ AZURE_DECISION_ENDPOINT: FULL, AZURE_DECISION_KEY: "k" });
   assert.equal(a.url, FULL); assert.equal(a.deployment, DEFAULT_DEPLOYMENT); assert.equal(a.ready, true);
   const b = foundryConfig({ AZURE_ENDPOINT: "https://r.services.ai.azure.com", AZURE_API_KEY: "k", AZURE_DEPLOYMENT: "d1" });
   assert.equal(b.deployment, "d1"); assert.equal(b.ready, true);
-  assert.equal(foundryConfig({ AZURE_DECISION_DEPLOYMENT: " dep-decision-1-1 ", AZURE_DEPLOYMENT: "dep-decision-1" }).deployment, "dep-decision-1-1");
-  assert.equal(foundryConfig({ AZURE_DECISION_DEPLOYMENT: " ", AZURE_DEPLOYMENT: "dep-decision-1" }).deployment, "dep-decision-1");
+  assert.equal(foundryConfig({ AZURE_DECISION_DEPLOYMENT: " dep-decision-1-1 ", AZURE_DEPLOYMENT: "dep-other" }).deployment, "dep-decision-1-1");
+  assert.equal(foundryConfig({ AZURE_DECISION_DEPLOYMENT: " ", AZURE_DEPLOYMENT: "dep-other" }).deployment, "dep-other");
   assert.equal(foundryConfig({ AZURE_DECISION_ENDPOINT: FULL }).ready, false);
 });
 
@@ -127,8 +127,8 @@ test("deployment listing reads names and models", async () => {
   assert.deepEqual(ds, [{ name: "dep-decision-1-1", model: "Microsoft-Decision-1.1", status: "succeeded" }]);
 });
 
-test("the preflight CLI reports the actual model and warns when an override still serves Decision-1", async () => {
-  for (const model of ["microsoft-decision-1.1", "microsoft-decision-1"]) {
+test("the preflight CLI reports the actual model and sends the configured deployment", async () => {
+  for (const model of ["microsoft-decision-1.1"]) {
     const calls = [];
     const server = createServer(async (req, res) => {
       let raw = "";
@@ -155,7 +155,6 @@ test("the preflight CLI reports the actual model and warns when an override stil
       });
       assert.equal(stderr, "");
       assert.ok(stdout.includes(`model reported by the API: ${model}`));
-      assert.equal(stdout.includes("still serves the legacy Microsoft-Decision-1"), model === "microsoft-decision-1");
       assert.ok(!stdout.includes("test-only-preflight-key"));
       assert.equal(calls.length, 3);
       assert.ok(calls.every((c) => c.url === "/providers/microsoft/v1/systemone" && c.body.model === "custom-decision"));

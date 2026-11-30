@@ -5,8 +5,6 @@
 //  - Azure Retail Prices API (https://prices.azure.com/api/retail/prices)
 //      Decision-1.1: productName eq 'Microsoft Decision Models', meter "Decision 1.1 Gl 1M Tokens"
 //                    (armSkuName "Decision 1.1 Gl"; input-only billing).
-//                    The legacy Decision-1 recording uses the same $0.042 input-only rate
-//                    (meter "Microsoft Decision 1 1M Tokens", armSkuName "Pi 1 glbl").
 //      GPT-6 Luna:  productName eq 'Azure OpenAI GPT6', meters "6-luna ShortCo Inp|Cd Inp|Cd Wr|Opt Std Gl 1M Tokens"
 //                   (Std Gl = Global Standard, ShortCo = short context; checked in westeurope)
 //      EUR figures: the same query with currencyCode='EUR' (Azure's own conversion).
@@ -31,7 +29,7 @@ export const PRICES = {
       deployment: "Global",
       perMillion: { input: 0.042, cachedInput: null, output: 0 },
       eurPerMillion: { input: 0.0377, cachedInput: null, output: 0 },
-      note: "input only; output tokens are not billed; the legacy Microsoft-Decision-1 recording has the same rate",
+      note: "input only; output tokens are not billed",
     },
     llm: {
       name: "GPT-6 Luna (short context)",

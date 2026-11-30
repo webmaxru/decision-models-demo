@@ -104,7 +104,7 @@ export function typesafe(env = process.env, fetchImpl) {
 }
 
 // ---- Microsoft-Decision-1.1 in Microsoft Foundry -----------------------------------
-// Env names (the older ones from v1 of this repo still work):
+// Env names (the short aliases in parentheses also work):
 //   AZURE_DECISION_ENDPOINT    (AZURE_ENDPOINT)    resource endpoint, with or without /providers/microsoft/v1/systemone
 //   AZURE_DECISION_KEY         (AZURE_API_KEY)     API key, sent as the "api-key" header
 //   AZURE_DECISION_TOKEN       (AZURE_ENTRA_TOKEN) or a Microsoft Entra ID access token, sent as "Authorization: Bearer"

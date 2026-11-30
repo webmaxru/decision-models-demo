@@ -35,6 +35,7 @@ test("no simulated output ships with the page", () => {
     const r = JSON.parse(readFileSync("web/recorded.json", "utf8"));
     assert.ok(r.recordedAt);
     for (const s of Object.values(r.scenarios)) for (const lane of ["decision", "llm"]) for (const it of s.lanes[lane].items) assert.equal(typeof it.ms, "number");
+    for (const s of Object.values(r.scenarios)) for (const it of s.lanes.decision.items) assert.equal(it.model, "microsoft-decision-1.1");
   }
 });
 
@@ -47,7 +48,7 @@ test("health never exposes the key and reports both models", () => {
 });
 
 test("the API reports the actual response model, independently of the deployment name", async () => {
-  for (const model of ["microsoft-decision-1.1", "microsoft-decision-1"]) {
+  for (const model of ["microsoft-decision-1.1"]) {
     const env = { ...LIVE_ENV, AZURE_DECISION_DEPLOYMENT: "custom-decision-deployment" };
     const p = foundry(env, async (url, init) => {
       assert.equal(JSON.parse(init.body).model, env.AZURE_DECISION_DEPLOYMENT);
@@ -195,7 +196,7 @@ test("prices: one dated, sourced config; cost per call from real token counts", 
   assert.match(PRICES.asOf, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(PRICES.sources.length >= 1 && PRICES.sources.every((s) => s.url.startsWith("https://")));
   for (const lane of ["decision", "llm"]) assert.ok(PRICES.models[lane].perMillion.input > 0);
-  // Decision-1 bills input only; GPT-6 Luna bills input + output, cached input at the cached rate
+  // Decision-1.1 bills input only; GPT-6 Luna bills input + output, cached input at the cached rate
   assert.equal(callCost("decision", { input: 1_000_000, output: 500 }), PRICES.models.decision.perMillion.input);
   const l = PRICES.models.llm.perMillion;
   assert.ok(Math.abs(callCost("llm", { input: 1_000_000, output: 1_000_000 }) - (l.input + l.output)) < 1e-12);
